@@ -1,4 +1,4 @@
-const CACHE_NAME = 'car-ledger-v3';
+const CACHE_NAME = 'car-ledger-v4';
 const ASSETS = [
   './',
   './index.html',

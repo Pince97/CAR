@@ -264,8 +264,9 @@
     /* Cards & Charts */
     .cards-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
+      width: 100%;
     }
     @media (min-width: 768px) {
       .cards-grid-2 {
@@ -278,6 +279,10 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
       padding: 16px;
+      min-width: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
     }
     .card-header {
       display: flex;
@@ -300,16 +305,20 @@
     .chart-box {
       position: relative;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       min-height: 210px;
     }
     .chart-scroll {
       width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
     }
     .chart-scroll-inner {
-      min-width: 100%;
+      display: block;
     }
     .chart-box svg {
       width: 100%;
@@ -365,24 +374,29 @@
     /* Breakdown List */
     .breakdown-wrap {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
       align-items: center;
+      width: 100%;
     }
     @media (min-width: 560px) {
       .breakdown-wrap {
-        grid-template-columns: 180px 1fr;
+        grid-template-columns: 180px minmax(0, 1fr);
       }
     }
     .donut-wrap {
       display: flex;
       justify-content: center;
       align-items: center;
+      min-width: 0;
+      width: 100%;
     }
     .cat-bars {
       display: flex;
       flex-direction: column;
       gap: 10px;
+      min-width: 0;
+      width: 100%;
     }
     .cat-bar-row {
       display: flex;
@@ -419,6 +433,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
+      min-width: 0;
     }
     .mini-stat-label {
       font-size: 11.5px;
@@ -924,6 +939,7 @@
       .kpi-card { padding: 12px 12px; }
       .kpi-value { font-size: 20px; }
       .kpi-sub { font-size: 12px; }
+      .mini-stat-val { font-size: 15px; }
       .card { padding: 14px 12px; }
       .input, .select { font-size: 16px; min-height: 44px; }
       .pill-btn { padding: 7px 11px; font-size: 13px; }
@@ -1973,10 +1989,9 @@
               .map(([k, v]) => `${(catMap[k] && catMap[k].name) || k}: ${fmtMoney(v, 1)}`);
             tooltip.innerHTML = `<div style="font-weight:700;margin-bottom:3px;">${m.fullLabel} · 共 ${fmtMoney(m.total, 1)}</div>` + lines.join('<br/>');
             tooltip.style.opacity = '1';
-            const pctX = (cx / W) * 100;
-            tooltip.style.left = pctX > 65 ? 'auto' : Math.max(4, pctX - 10) + '%';
-            tooltip.style.right = pctX > 65 ? '4%' : 'auto';
-            tooltip.style.top = '8px';
+            tooltip.style.left = '8px';
+            tooltip.style.right = 'auto';
+            tooltip.style.top = '6px';
           };
           hit.addEventListener('mouseenter', showTip);
           hit.addEventListener('click', showTip);
@@ -1988,7 +2003,7 @@
         scrollEl.className = 'chart-scroll';
         const innerEl = document.createElement('div');
         innerEl.className = 'chart-scroll-inner';
-        innerEl.style.minWidth = `${Math.max(320, months.length * 44)}px`;
+        innerEl.style.width = months.length > 7 ? `${months.length * 46}px` : '100%';
         innerEl.appendChild(svg);
         scrollEl.appendChild(innerEl);
         box.appendChild(scrollEl);
@@ -2142,9 +2157,8 @@
               `区间行驶：${c.s.distance} km` +
               (c.s.fillsMerged > 1 ? `（合并${c.s.fillsMerged}次）` : '');
             tooltip.style.opacity = '1';
-            const pctX = (c.x / W) * 100;
-            tooltip.style.left = pctX > 58 ? 'auto' : Math.max(4, pctX - 8) + '%';
-            tooltip.style.right = pctX > 58 ? '4%' : 'auto';
+            tooltip.style.left = '8px';
+            tooltip.style.right = 'auto';
             tooltip.style.top = '6px';
           };
           hit.addEventListener('mouseenter', showTip);
@@ -2157,7 +2171,7 @@
         scrollEl.className = 'chart-scroll';
         const innerEl = document.createElement('div');
         innerEl.className = 'chart-scroll-inner';
-        innerEl.style.minWidth = `${Math.max(300, recent.length * 50)}px`;
+        innerEl.style.width = recent.length > 6 ? `${recent.length * 54}px` : '100%';
         innerEl.appendChild(svg);
         scrollEl.appendChild(innerEl);
         box.appendChild(scrollEl);
