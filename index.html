@@ -1,0 +1,3094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="车账本" />
+  <title>车账本 · 离线燃油车成本统计</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0ea5e9;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --warn: #f59e0b;
+      --warn-soft: #fffbeb;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+    .caliber-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .caliber-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .caliber-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Demo Banner */
+    .demo-banner {
+      margin: 12px 16px 0;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+    .demo-banner button {
+      border: none;
+      background: #d97706;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Main Content */
+    .main-view {
+      padding: 14px 16px;
+      display: none;
+    }
+    .main-view.active {
+      display: block;
+    }
+
+    /* Filter Row */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .range-pills {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .pill-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .caliber-hint {
+      font-size: 12px;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 720px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kpi-card.highlight {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      border-color: transparent;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-3);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-card.highlight .kpi-label { color: #bfdbfe; }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+    .kpi-unit {
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 3px;
+      opacity: 0.85;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+    .kpi-card.highlight .kpi-sub { color: #dbeafe; }
+
+    /* Cards & Charts */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 768px) {
+      .cards-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 210px;
+    }
+    .chart-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+    .chart-scroll-inner {
+      min-width: 100%;
+    }
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .scroll-hint {
+      font-size: 11px;
+      color: var(--text-3);
+      text-align: right;
+      margin-top: 2px;
+      display: none;
+    }
+    @media (max-width: 639px) {
+      .scroll-hint.show { display: block; }
+    }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.12s;
+      max-width: 220px;
+      line-height: 1.45;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Breakdown List */
+    .breakdown-wrap {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (min-width: 560px) {
+      .breakdown-wrap {
+        grid-template-columns: 180px 1fr;
+      }
+    }
+    .donut-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .cat-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cat-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cat-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      gap: 8px;
+    }
+    .cat-bar-track {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .cat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Fuel Dual Track Summary */
+    .fuel-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mini-stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .mini-stat-label {
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+    .mini-stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Records View */
+    .records-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .input, .select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .records-controls .input { flex: 1 1 180px; }
+    .records-controls .select { flex: 0 1 140px; }
+
+    .month-group {
+      margin-bottom: 16px;
+    }
+    .month-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-2);
+    }
+    .record-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .record-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .record-item:last-child { border-bottom: none; }
+    .record-item:hover { background: var(--surface-2); }
+    .record-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .record-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .record-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .record-title {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .tag.warn { background: var(--warn-soft); color: #b45309; }
+    .tag.success { background: var(--success-soft); color: #047857; }
+    .tag.gray { background: #f1f5f9; color: #475569; }
+    .record-meta {
+      font-size: 12.5px;
+      color: var(--text-3);
+      margin-top: 3px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .record-amount {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .record-money {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .record-submoney {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    /* Quick Templates Strip */
+    .quick-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .quick-strip::-webkit-scrollbar { display: none; }
+    .quick-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .quick-chip:active { transform: scale(0.97); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    .bottom-nav-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto 1fr 1fr;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .fab-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.42);
+      cursor: pointer;
+      margin: -18px 6px 0;
+      transition: transform 0.15s;
+    }
+    .fab-btn:active { transform: scale(0.94); }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 20px; }
+    }
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      box-shadow: var(--shadow-lg);
+    }
+    @media (min-width: 640px) {
+      .modal-sheet { border-radius: 20px; padding: 22px; }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .icon-close {
+      border: none;
+      background: var(--bg);
+      color: var(--text-2);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-hint {
+      font-size: 11px;
+      color: var(--text-3);
+      font-weight: 400;
+    }
+    .warn-text {
+      font-size: 11.5px;
+      color: #b45309;
+      background: var(--warn-soft);
+      padding: 6px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+    .warn-text.show { display: block; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .amortize-box {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-top: 4px;
+      display: none;
+    }
+    .amortize-box.show { display: block; }
+    .preset-btns {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-xs {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-xs:hover { border-color: var(--primary); color: var(--primary); }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+    .btn-secondary { background: var(--bg); color: var(--text); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+
+    /* Settings */
+    .settings-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .manage-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .manage-chip button {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-3);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Confirm Dialog */
+    .confirm-box {
+      background: var(--surface);
+      width: 92%;
+      max-width: 360px;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      margin: auto;
+    }
+    .confirm-title { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+    .confirm-desc { font-size: 13.5px; color: var(--text-2); margin: 0 0 18px; }
+
+    /* Mobile Readability Refinements (<= 639px) */
+    .caliber-btn { white-space: nowrap; }
+    .kpi-value { white-space: nowrap; }
+    @media (max-width: 639px) {
+      .topbar { padding: 10px 12px; }
+      .brand-title { font-size: 15px; }
+      .caliber-btn { padding: 6px 9px; font-size: 12px; }
+      .main-view { padding: 12px 12px; }
+      .kpi-grid { gap: 10px; }
+      .kpi-card { padding: 12px 12px; }
+      .kpi-value { font-size: 20px; }
+      .kpi-sub { font-size: 12px; }
+      .card { padding: 14px 12px; }
+      .input, .select { font-size: 16px; min-height: 44px; }
+      .pill-btn { padding: 7px 11px; font-size: 13px; }
+      .quick-chip { padding: 8px 13px; font-size: 13px; }
+      .record-item { padding: 12px 12px; gap: 10px; }
+      .btn { min-height: 44px; font-size: 15px; }
+    }
+    @media (max-width: 399px) {
+      .amortize-box .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17H3a2 2 0 0 1-2-2v-4l2.5-5A2 2 0 0 1 5.3 5h13.4a2 2 0 0 1 1.8 1.1L23 11v4a2 2 0 0 1-2 2h-2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <circle cx="17" cy="17" r="2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title" id="headerCarName">我的爱车</div>
+          <div class="brand-sub" id="headerOdo">当前里程 -- km</div>
+        </div>
+      </div>
+
+      <div class="caliber-switch" role="group" aria-label="成本统计口径">
+        <button type="button" class="caliber-btn" id="btnCaliberCash">实付口径</button>
+        <button type="button" class="caliber-btn active" id="btnCaliberAmort">摊销口径</button>
+      </div>
+    </header>
+
+    <!-- Demo Banner -->
+    <div class="demo-banner" id="demoBanner" style="display:none;">
+      <span>当前为<strong>示例账本</strong>（含半年模拟燃油车记录与保险摊销），方便你体验图表和算法。</span>
+      <button type="button" id="btnClearDemo">清空示例，开始记账</button>
+    </div>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <main id="viewDashboard" class="main-view active">
+      <div class="filter-bar">
+        <div class="range-pills" role="group" aria-label="时间范围">
+          <button type="button" class="pill-btn" data-range="month">本月</button>
+          <button type="button" class="pill-btn" data-range="3m">近3月</button>
+          <button type="button" class="pill-btn" data-range="year">今年</button>
+          <button type="button" class="pill-btn active" data-range="all">全部</button>
+        </div>
+        <div class="caliber-hint" id="caliberHintText">
+          <span class="badge-dot"></span>
+          <span>摊销口径：保险/车位按有效期日均分摊</span>
+        </div>
+      </div>
+
+      <!-- Quick Record Chips -->
+      <div class="quick-strip" id="quickStrip"></div>
+
+      <!-- KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card highlight">
+          <div class="kpi-label"><span>综合每公里成本</span><span id="kpiCaliberTag">摊销</span></div>
+          <div class="kpi-value" id="kpiTotalPerKm">--<span class="kpi-unit">元/km</span></div>
+          <div class="kpi-sub" id="kpiTotalPerKmSub">含全部用车支出</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>纯油费成本</span><span>双轨</span></div>
+          <div class="kpi-value" id="kpiFuelPerKm">--<span class="kpi-unit">元/km</span></div>
+          <div class="kpi-sub" id="kpiFuelAvgSub">累计均耗 -- L/100km</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>区间总花费</span></div>
+          <div class="kpi-value" id="kpiTotalSpend">¥0</div>
+          <div class="kpi-sub" id="kpiSpendCompare">实付 ¥0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>区间行驶里程</span></div>
+          <div class="kpi-value" id="kpiDistance">0<span class="kpi-unit">km</span></div>
+          <div class="kpi-sub" id="kpiOdoRange">起止里程 --</div>
+        </div>
+      </section>
+
+      <div class="cards-grid">
+        <!-- Monthly Stacked Trend -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">月度花费趋势</h2>
+              <div class="card-subtitle" id="monthlyChartSub">按月堆叠各分类支出（点击柱条查看明细）</div>
+            </div>
+          </div>
+          <div class="chart-box" id="monthlyChartBox">
+            <div class="chart-tooltip" id="monthlyTooltip"></div>
+          </div>
+          <div class="chart-legend" id="monthlyLegend"></div>
+        </section>
+
+        <!-- Fuel Trend & Dual-Track Stats -->
+        <div class="cards-grid cards-grid-2">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">油耗与单公里油费趋势</h2>
+                <div class="card-subtitle">跳枪满油区间法（未加满自动合并结算）</div>
+              </div>
+            </div>
+            <div class="fuel-compare-grid">
+              <div class="mini-stat">
+                <div class="mini-stat-label">近3次满油均耗</div>
+                <div class="mini-stat-val" id="fuelRecent3L">-- L/100km</div>
+                <div class="kpi-sub" id="fuelRecent3Cost">油费 -- 元/km</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-label">全周期累计均耗</div>
+                <div class="mini-stat-val" id="fuelAllL">-- L/100km</div>
+                <div class="kpi-sub" id="fuelAllCost">油费 -- 元/km</div>
+              </div>
+            </div>
+            <div class="chart-box" id="fuelChartBox">
+              <div class="chart-tooltip" id="fuelTooltip"></div>
+            </div>
+          </section>
+
+          <!-- Category Breakdown -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">费用构成占比</h2>
+                <div class="card-subtitle" id="breakdownSub">当前时间与口径下的支出分布</div>
+              </div>
+            </div>
+            <div class="breakdown-wrap">
+              <div class="donut-wrap" id="donutChartBox"></div>
+              <div class="cat-bars" id="catBarsBox"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: RECORDS -->
+    <main id="viewRecords" class="main-view">
+      <div class="records-controls">
+        <input type="search" class="input" id="searchInput" placeholder="搜索备注、油号或分类..." />
+        <select class="select" id="filterCategory">
+          <option value="all">全部分类</option>
+        </select>
+      </div>
+      <div id="recordsContainer"></div>
+    </main>
+
+    <!-- VIEW 3: FUEL LOG / ODOMETER -->
+    <main id="viewFuelLog" class="main-view">
+      <section class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">满油区间油耗明细表</h2>
+            <div class="card-subtitle">每次勾选「加满」即自动结算上一阶段真实油耗与单公里油费</div>
+          </div>
+          <button type="button" class="btn btn-primary" style="flex:0; padding:8px 12px; font-size:12.5px;" id="btnQuickFuel">+ 记加油</button>
+        </div>
+        <div id="fuelStagesList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">独立里程打卡记录</h2>
+            <div class="card-subtitle">不加油时也可补录里程，确保当月每公里综合成本更精准</div>
+          </div>
+          <button type="button" class="btn btn-secondary" style="padding:8px 12px; font-size:12.5px;" id="btnQuickOdo">+ 录里程</button>
+        </div>
+        <div id="odoLogList"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 4: SETTINGS -->
+    <main id="viewSettings" class="main-view">
+      <div class="settings-stack">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">车辆基本信息</h2>
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="setCarName">车辆名称</label>
+              <input type="text" class="input" id="setCarName" placeholder="如：思域 / 凯美瑞" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="setFuelGrade">默认油号</label>
+              <select class="select" id="setFuelGrade">
+                <option value="92#">92# 汽油</option>
+                <option value="95#">95# 汽油</option>
+                <option value="98#">98# 汽油</option>
+                <option value="0#">0# 柴油</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label class="form-label" for="setInitialOdo">建账初始里程 (km) <span class="form-hint">用于计算全周期累计行驶里程</span></label>
+              <input type="number" class="input" id="setInitialOdo" min="0" step="1" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnSaveSettings">保存车辆设置</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">自定义费用分类</h2>
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <input type="text" class="input" id="newCatName" placeholder="新分类名称（如：年检/代驾）" />
+            </div>
+            <div class="form-field">
+              <button type="button" class="btn btn-secondary" id="btnAddCategory" style="height:42px;">+ 添加分类</button>
+            </div>
+          </div>
+          <div class="chip-list" id="customCatList"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">数据备份与离线管理</h2>
+            <div class="card-subtitle">所有数据仅保存在本机浏览器 IndexedDB 中</div>
+          </div>
+          <div class="action-grid">
+            <button type="button" class="btn btn-primary" id="btnExportJson">导出 JSON 备份</button>
+            <button type="button" class="btn btn-secondary" id="btnImportJson">导入 JSON 恢复</button>
+            <button type="button" class="btn btn-secondary" id="btnExportCsv">导出 CSV (Excel)</button>
+            <button type="button" class="btn btn-secondary" id="btnImportCsv">导入 CSV 账单</button>
+            <button type="button" class="btn btn-secondary" id="btnLoadDemo">重置为初始导入数据</button>
+            <button type="button" class="btn btn-danger" id="btnClearAll">清空全部数据</button>
+          </div>
+          <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+          <input type="file" id="importCsvInput" accept=".csv,text/csv" style="display:none;" />
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">关于计算规则</h2>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-2); line-height:1.7;">
+            <div><strong>1. 油耗双轨混合法（方案 C）：</strong>趋势图与加油明细采用「跳枪满油区间法」，若某次加油未加满，其油量与油费会自动合并到下一次加满时一并结算；首页同时展示「全周期累计平均」与「近 3 次满油平均」。</div>
+            <div style="margin-top:6px;"><strong>2. 综合成本双口径（方案 3）：</strong>「实付口径」按实际付款日期统计现金流；「摊销口径」将设置了有效期的保险、车位等大额费用按天均匀分摊到对应月份，平滑单公里综合成本。</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="主导航">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-view="viewDashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>总览</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="viewRecords">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>明细</span>
+      </button>
+      <button type="button" class="fab-btn" id="btnOpenAdd" aria-label="记一笔">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" class="nav-btn" data-view="viewFuelLog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2v0a2 2 0 0 0 2-2V9l-3-3"/><rect x="6" y="6" width="6" height="5" rx="1"/></svg>
+        <span>油耗</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="viewSettings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Record Modal -->
+  <div class="modal-backdrop" id="recordModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modalTitle">记一笔</h3>
+        <button type="button" class="icon-close" id="btnCloseModal" aria-label="关闭">&times;</button>
+      </div>
+
+      <div class="mode-tabs" id="modeTabs">
+        <button type="button" class="mode-tab active" data-mode="fuel">记加油</button>
+        <button type="button" class="mode-tab" data-mode="expense">其他费用</button>
+        <button type="button" class="mode-tab" data-mode="odo">仅录里程</button>
+      </div>
+
+      <form id="recordForm">
+        <input type="hidden" id="editRecordId" value="" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label" for="fDate">日期</label>
+            <input type="date" class="input" id="fDate" required />
+          </div>
+
+          <div class="form-field" id="wrapCategory" style="display:none;">
+            <label class="form-label" for="fCategory">费用分类</label>
+            <select class="select" id="fCategory"></select>
+          </div>
+
+          <div class="form-field" id="wrapFuelGrade">
+            <label class="form-label" for="fFuelGrade">油号</label>
+            <select class="select" id="fFuelGrade">
+              <option value="92#">92# 汽油</option>
+              <option value="95#">95# 汽油</option>
+              <option value="98#">98# 汽油</option>
+              <option value="0#">0# 柴油</option>
+            </select>
+          </div>
+
+          <div class="form-field" id="wrapAmount">
+            <label class="form-label" for="fAmount">总金额 (元) <span class="form-hint" id="amountAutoHint"></span></label>
+            <input type="number" class="input" id="fAmount" step="0.01" min="0" placeholder="0.00" />
+          </div>
+
+          <div class="form-field" id="wrapPrice">
+            <label class="form-label" for="fPrice">单价 (元/L)</label>
+            <input type="number" class="input" id="fPrice" step="0.01" min="0" placeholder="如 7.65" />
+          </div>
+
+          <div class="form-field" id="wrapLiters">
+            <label class="form-label" for="fLiters">加油量 (L) <span class="form-hint">三选二自动算</span></label>
+            <input type="number" class="input" id="fLiters" step="0.01" min="0" placeholder="自动计算" />
+          </div>
+
+          <div class="form-field" id="wrapOdo">
+            <label class="form-label" for="fOdo">当前总里程 (km) <span class="form-hint" id="lastOdoHint"></span></label>
+            <input type="number" class="input" id="fOdo" step="1" min="0" placeholder="表显总里程" />
+          </div>
+
+          <div class="form-field full">
+            <div class="warn-text" id="odoWarnText"></div>
+          </div>
+
+          <div class="form-field full" id="wrapFullTank">
+            <div class="toggle-row">
+              <div>
+                <div style="font-weight:600; font-size:13.5px;">本次是否加满（跳枪）</div>
+                <div class="form-hint">未加满会自动累加到下次加满一并结算油耗</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="fIsFull" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-field full" id="wrapAmortizeToggle" style="display:none;">
+            <div class="toggle-row">
+              <div>
+                <div style="font-weight:600; font-size:13.5px;">按有效期摊销（推荐保险/车位）</div>
+                <div class="form-hint">在「摊销口径」下按天均摊，避免单月成本飙升</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="fUseAmortize" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="amortize-box" id="amortizeBox">
+              <div class="preset-btns">
+                <button type="button" class="btn-xs" data-amort-days="365">按 1 年</button>
+                <button type="button" class="btn-xs" data-amort-days="182">按半年</button>
+                <button type="button" class="btn-xs" data-amort-days="90">按 1 季度</button>
+                <button type="button" class="btn-xs" data-amort-days="30">按 30 天</button>
+              </div>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="fAmortStart">生效开始</label>
+                  <input type="date" class="input" id="fAmortStart" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="fAmortEnd">生效结束</label>
+                  <input type="date" class="input" id="fAmortEnd" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-field full">
+            <label class="form-label" for="fNote">备注（可选）</label>
+            <input type="text" class="input" id="fNote" placeholder="如：中石化自助、小保养换全合成机油、地库临停" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-danger" id="btnDeleteRecord" style="display:none;">删除</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitRecord">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
+    <div class="confirm-box">
+      <h3 class="confirm-title" id="confirmTitle">确认操作</h3>
+      <p class="confirm-desc" id="confirmDesc"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="btnConfirmCancel" style="flex:1;">取消</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmOk" style="flex:1;">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= Constants & Defaults ================= */
+      const DEFAULT_CATEGORIES = [
+        { id: 'fuel', name: '加油', color: '#ef4444', short: '油', builtin: true },
+        { id: 'insurance', name: '保险税费', color: '#06b6d4', short: '保', builtin: true },
+        { id: 'maintenance', name: '常规保养', color: '#3b82f6', short: '养', builtin: true },
+        { id: 'repair', name: '维修配件', color: '#8b5cf6', short: '修', builtin: true },
+        { id: 'parking', name: '停车费', color: '#f59e0b', short: '停', builtin: true },
+        { id: 'toll', name: '高速过路', color: '#0ea5e9', short: '路', builtin: true },
+        { id: 'wash', name: '洗车美容', color: '#10b981', short: '洗', builtin: true },
+        { id: 'mod', name: '改装升级', color: '#ec4899', short: '改', builtin: true },
+        { id: 'fine', name: '违章罚款', color: '#f43f5e', short: '罚', builtin: true },
+        { id: 'other', name: '其他支出', color: '#64748b', short: '杂', builtin: true }
+      ];
+
+      const DEFAULT_TEMPLATES = [
+        { id: 'tpl_fuel', label: '加油 92#', mode: 'fuel', category: 'fuel', amount: '', note: '日常加油' },
+        { id: 'tpl_park', label: '临停 ¥15', mode: 'expense', category: 'parking', amount: 15, note: '日常临停' },
+        { id: 'tpl_wash', label: '洗车 ¥35', mode: 'expense', category: 'wash', amount: 35, note: '精洗外观' },
+        { id: 'tpl_toll', label: '高速 ¥45', mode: 'expense', category: 'toll', amount: 45, note: 'ETC 高速费' },
+        { id: 'tpl_odo', label: '里程打卡', mode: 'odo', category: 'odo', amount: '', note: '月底里程记录' }
+      ];
+
+      const CUSTOM_COLORS = ['#ec4899', '#14b8a6', '#84cc16', '#f97316', '#6366f1', '#0891b2'];
+      const STORAGE_KEY = 'car_ledger_fallback_v2';
+      const DB_NAME = 'CarLedgerOfflineDB';
+      const DB_VERSION = 1;
+
+      /* ================= State ================= */
+      let state = {
+        isDemo: false,
+        settings: {
+          carName: '我的燃油车',
+          defaultFuelGrade: '92#',
+          initialOdometer: 20000
+        },
+        customCategories: [],
+        templates: DEFAULT_TEMPLATES.slice(),
+        records: []
+      };
+
+      let ui = {
+        view: 'viewDashboard',
+        caliber: 'amortized', // 'cash' | 'amortized'
+        range: 'all',         // 'month' | '3m' | 'year' | 'all'
+        modalMode: 'fuel',    // 'fuel' | 'expense' | 'odo'
+        search: '',
+        filterCat: 'all',
+        lastFuelEditedField: null
+      };
+
+      let confirmCallback = null;
+
+      /* ================= Date Helpers ================= */
+      function todayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDate(str) {
+        if (!str) return null;
+        const parts = str.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function formatDate(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDays(dateStr, days) {
+        const d = parseDate(dateStr) || new Date();
+        d.setDate(d.getDate() + days);
+        return formatDate(d);
+      }
+
+      function diffDaysInclusive(startStr, endStr) {
+        const s = parseDate(startStr);
+        const e = parseDate(endStr);
+        if (!s || !e || e < s) return 0;
+        return Math.round((e - s) / 86400000) + 1;
+      }
+
+      function ymKey(dateStr) {
+        return (dateStr || '').slice(0, 7);
+      }
+
+      function uid() {
+        return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      /* ================= Storage (IndexedDB + localStorage Fallback) ================= */
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('store')) {
+              db.createObjectStore('store');
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveState() {
+        const payload = JSON.stringify(state);
+        try {
+          localStorage.setItem(STORAGE_KEY, payload);
+        } catch (e) {}
+        try {
+          const db = await openIDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('store', 'readwrite');
+            tx.objectStore('store').put(state, 'app_state_v2');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (e) {}
+      }
+
+      async function loadState() {
+        try {
+          const db = await openIDB();
+          const saved = await new Promise((resolve, reject) => {
+            const tx = db.transaction('store', 'readonly');
+            const req = tx.objectStore('store').get('app_state_v2');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          if (saved && saved.settings) {
+            state = Object.assign(state, saved);
+            return true;
+          }
+        } catch (e) {}
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.settings) {
+              state = Object.assign(state, parsed);
+              return true;
+            }
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      /* ================= Initial User Data (20 Historical Records) ================= */
+      function buildDemoState() {
+        return {
+          isDemo: false,
+          settings: {
+            carName: '我的燃油车',
+            defaultFuelGrade: '92#',
+            initialOdometer: 92650
+          },
+          customCategories: [],
+          templates: DEFAULT_TEMPLATES.slice(),
+          records: [
+            { id: 'u01', type: 'fuel', category: 'fuel', date: '2025-08-13', amount: 340, price: 8.50, liters: 40, odometer: 92650, fuelGrade: '92#', isFull: true, note: '历史建账基准加油' },
+            { id: 'u02', type: 'expense', category: 'parking', date: '2025-09-01', amount: 600, odometer: null, note: '机场停车费' },
+            { id: 'u03', type: 'fuel', category: 'fuel', date: '2025-09-15', amount: 338, price: 8.67, liters: 39, odometer: 93022, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u04', type: 'fuel', category: 'fuel', date: '2025-11-04', amount: 334, price: 6.68, liters: 50, odometer: 93532, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u05', type: 'expense', category: 'maintenance', date: '2025-12-10', amount: 533, odometer: null, note: '京东养车保养+更换后刹车片' },
+            { id: 'u06', type: 'expense', category: 'maintenance', date: '2025-12-10', amount: 198, odometer: null, note: '京东养车会员' },
+            { id: 'u07', type: 'fuel', category: 'fuel', date: '2025-12-20', amount: 349, price: 6.71, liters: 52, odometer: 94107, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u08', type: 'expense', category: 'parking', date: '2026-01-01', amount: 600, odometer: null, note: '机场停车费' },
+            { id: 'u09', type: 'expense', category: 'insurance', date: '2026-01-25', amount: 2574, odometer: null, amortize: { start: '2026-01-25', end: '2027-01-24' }, note: '保险（默认按1年摊销，可在实付口径看全额）' },
+            { id: 'u10', type: 'fuel', category: 'fuel', date: '2026-01-29', amount: 314, price: 6.28, liters: 50, odometer: 94679, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u11', type: 'fuel', category: 'fuel', date: '2026-03-06', amount: 327, price: 6.54, liters: 50, odometer: 95294, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u12', type: 'fuel', category: 'fuel', date: '2026-03-22', amount: 151, price: 7.55, liters: 20, odometer: 95524, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u13', type: 'fuel', category: 'fuel', date: '2026-05-05', amount: 400, price: 8.00, liters: 50, odometer: 96188, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u14', type: 'fuel', category: 'fuel', date: '2026-06-11', amount: 407, price: 7.83, liters: 52, odometer: 96872, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u15', type: 'fuel', category: 'fuel', date: '2026-07-11', amount: 343, price: 6.47, liters: 53, odometer: 97544, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u16', type: 'expense', category: 'maintenance', date: '2026-07-12', amount: 114, odometer: null, note: '更换气滤，空调滤' },
+            { id: 'u17', type: 'fuel', category: 'fuel', date: '2026-07-30', amount: 244, price: 6.78, liters: 36, odometer: 98028, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u18', type: 'expense', category: 'mod', date: '2026-08-03', amount: 501, odometer: null, note: '中控屏升级' },
+            { id: 'u19', type: 'expense', category: 'repair', date: '2026-08-10', amount: 530, odometer: null, note: '更换刹车片、盘、油' },
+            { id: 'u20', type: 'expense', category: 'mod', date: '2026-08-13', amount: 300, odometer: null, note: '至今杂项花费' }
+          ]
+        };
+      }
+
+      /* ================= Category Helpers ================= */
+      function getAllCategories() {
+        return DEFAULT_CATEGORIES.concat(state.customCategories || []);
+      }
+
+      function getCategoryMap() {
+        const map = {};
+        getAllCategories().forEach(c => { map[c.id] = c; });
+        return map;
+      }
+
+      /* ================= Core Calculation Engine ================= */
+      function getRangeBounds(rangeKey) {
+        const today = parseDate(todayStr());
+        let latestRecDate = today;
+        state.records.forEach(r => {
+          const d = parseDate(r.date);
+          if (d && d > latestRecDate) latestRecDate = d;
+        });
+
+        const end = new Date(latestRecDate.getFullYear(), latestRecDate.getMonth(), latestRecDate.getDate());
+        if (rangeKey === 'month') {
+          const start = new Date(today.getFullYear(), today.getMonth(), 1);
+          return { start, end };
+        }
+        if (rangeKey === '3m') {
+          const start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+          return { start, end };
+        }
+        if (rangeKey === 'year') {
+          const start = new Date(today.getFullYear(), 0, 1);
+          return { start, end };
+        }
+        // 'all'
+        let minD = null;
+        state.records.forEach(r => {
+          const d = parseDate(r.date);
+          if (d && (!minD || d < minD)) minD = d;
+          if (r.amortize && r.amortize.start) {
+            const as = parseDate(r.amortize.start);
+            if (as && (!minD || as < minD)) minD = as;
+          }
+        });
+        return { start: minD || new Date(today.getFullYear(), today.getMonth(), 1), end };
+      }
+
+      /**
+       * Computes how much of record `r` falls inside [startDate, endDate] under `caliber`.
+       */
+      function getRecordAmountInRange(r, startDate, endDate, caliber) {
+        if (r.type === 'odo' || !r.amount) return 0;
+        const amt = Number(r.amount) || 0;
+
+        if (caliber === 'amortized' && r.amortize && r.amortize.start && r.amortize.end) {
+          const aStart = parseDate(r.amortize.start);
+          const aEnd = parseDate(r.amortize.end);
+          if (aStart && aEnd && aEnd >= aStart) {
+            const totalDays = Math.round((aEnd - aStart) / 86400000) + 1;
+            const ovStart = aStart > startDate ? aStart : startDate;
+            const ovEnd = aEnd < endDate ? aEnd : endDate;
+            if (ovEnd < ovStart) return 0;
+            const ovDays = Math.round((ovEnd - ovStart) / 86400000) + 1;
+            return amt * (ovDays / totalDays);
+          }
+        }
+
+        const rDate = parseDate(r.date);
+        if (!rDate) return 0;
+        if (rDate >= startDate && rDate <= endDate) return amt;
+        return 0;
+      }
+
+      /**
+       * Fuel Plan C: Dual-track hybrid calculation.
+       * 1) Full-to-full tank intervals (pending partial fills accumulate into next full fill).
+       * 2) Overall cumulative average across all fuel records.
+       */
+      function computeFuelAnalytics() {
+        const fuelRecs = state.records
+          .filter(r => r.type === 'fuel' && Number(r.odometer) > 0)
+          .slice()
+          .sort((a, b) => (Number(a.odometer) - Number(b.odometer)) || a.date.localeCompare(b.date));
+
+        const stages = [];
+        const stageByRecordId = {};
+        let lastFullOdo = null;
+        let pendingLiters = 0;
+        let pendingCost = 0;
+        let pendingCount = 0;
+
+        fuelRecs.forEach(r => {
+          const liters = Number(r.liters) || 0;
+          const cost = Number(r.amount) || 0;
+          const odo = Number(r.odometer);
+
+          if (lastFullOdo === null) {
+            if (r.isFull) {
+              lastFullOdo = odo;
+              stageByRecordId[r.id] = { status: 'baseline', label: '满油基准点' };
+            } else {
+              stageByRecordId[r.id] = { status: 'pending', label: '未加满(待基准)' };
+            }
+            return;
+          }
+
+          pendingLiters += liters;
+          pendingCost += cost;
+          pendingCount += 1;
+
+          if (r.isFull) {
+            const dist = odo - lastFullOdo;
+            if (dist > 0 && pendingLiters > 0) {
+              const lPer100 = (pendingLiters / dist) * 100;
+              const costPerKm = pendingCost / dist;
+              const stage = {
+                recordId: r.id,
+                date: r.date,
+                fromOdo: lastFullOdo,
+                toOdo: odo,
+                distance: dist,
+                liters: pendingLiters,
+                cost: pendingCost,
+                fillsMerged: pendingCount,
+                lPer100,
+                costPerKm
+              };
+              stages.push(stage);
+              stageByRecordId[r.id] = {
+                status: 'settled',
+                lPer100,
+                costPerKm,
+                distance: dist,
+                fillsMerged: pendingCount
+              };
+            }
+            lastFullOdo = odo;
+            pendingLiters = 0;
+            pendingCost = 0;
+            pendingCount = 0;
+          } else {
+            stageByRecordId[r.id] = { status: 'pending', label: '未加满(待合并)' };
+          }
+        });
+
+        // Recent 3 stages weighted average
+        const recent3 = stages.slice(-3);
+        let recent3L = null;
+        let recent3CostPerKm = null;
+        if (recent3.length > 0) {
+          const sumDist = recent3.reduce((s, x) => s + x.distance, 0);
+          const sumL = recent3.reduce((s, x) => s + x.liters, 0);
+          const sumC = recent3.reduce((s, x) => s + x.cost, 0);
+          if (sumDist > 0) {
+            recent3L = (sumL / sumDist) * 100;
+            recent3CostPerKm = sumC / sumDist;
+          }
+        }
+
+        // Cumulative overall average (using full tank span or total mileage)
+        const allDistInfo = computeDistanceInRange(null, null, true);
+        let cumL = null;
+        let cumCostPerKm = null;
+        if (stages.length > 0) {
+          const sDist = stages.reduce((s, x) => s + x.distance, 0);
+          const sL = stages.reduce((s, x) => s + x.liters, 0);
+          const sC = stages.reduce((s, x) => s + x.cost, 0);
+          if (sDist > 0) {
+            cumL = (sL / sDist) * 100;
+            cumCostPerKm = sC / sDist;
+          }
+        } else if (allDistInfo.distance > 0) {
+          const totalFuelAmt = state.records.filter(r => r.type === 'fuel').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+          const totalFuelL = state.records.filter(r => r.type === 'fuel').reduce((s, r) => s + (Number(r.liters) || 0), 0);
+          if (totalFuelAmt > 0) cumCostPerKm = totalFuelAmt / allDistInfo.distance;
+          if (totalFuelL > 0) cumL = (totalFuelL / allDistInfo.distance) * 100;
+        }
+
+        return { stages, stageByRecordId, recent3L, recent3CostPerKm, cumL, cumCostPerKm };
+      }
+
+      /**
+       * Computes distance driven within [startDate, endDate] using all odometer readings.
+       */
+      function computeDistanceInRange(startDate, endDate, isAll) {
+        const odoPoints = state.records
+          .filter(r => Number(r.odometer) > 0)
+          .map(r => ({ date: parseDate(r.date), dateStr: r.date, odo: Number(r.odometer) }))
+          .filter(p => p.date)
+          .sort((a, b) => a.date - b.date || a.odo - b.odo);
+
+        const initOdo = Number(state.settings.initialOdometer) || 0;
+        if (odoPoints.length === 0) {
+          return { distance: 0, minOdo: initOdo, maxOdo: initOdo };
+        }
+
+        if (isAll) {
+          const maxOdo = Math.max(...odoPoints.map(p => p.odo));
+          const minRecOdo = Math.min(...odoPoints.map(p => p.odo));
+          const baseOdo = initOdo > 0 ? Math.min(initOdo, minRecOdo) : minRecOdo;
+          return { distance: Math.max(0, maxOdo - baseOdo), minOdo: baseOdo, maxOdo };
+        }
+
+        const inRange = odoPoints.filter(p => p.date >= startDate && p.date <= endDate);
+        const beforeRange = odoPoints.filter(p => p.date < startDate);
+
+        if (inRange.length === 0) {
+          return { distance: 0, minOdo: null, maxOdo: null };
+        }
+        const maxOdo = Math.max(...inRange.map(p => p.odo));
+        let minOdo = Math.min(...inRange.map(p => p.odo));
+        if (beforeRange.length > 0) {
+          const prevOdo = beforeRange[beforeRange.length - 1].odo;
+          if (prevOdo <= maxOdo) minOdo = prevOdo;
+        } else if (initOdo > 0 && initOdo < minOdo) {
+          minOdo = initOdo;
+        }
+        return { distance: Math.max(0, maxOdo - minOdo), minOdo, maxOdo };
+      }
+
+      function getLatestOdometer() {
+        let maxOdo = Number(state.settings.initialOdometer) || 0;
+        state.records.forEach(r => {
+          if (Number(r.odometer) > maxOdo) maxOdo = Number(r.odometer);
+        });
+        return maxOdo;
+      }
+
+      function getLastFuelPrice() {
+        const fuels = state.records
+          .filter(r => r.type === 'fuel' && Number(r.price) > 0)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        return fuels.length > 0 ? Number(fuels[0].price) : '';
+      }
+
+      /**
+       * Aggregates monthly stacked spending for the selected range & caliber.
+       */
+      function computeMonthlySeries(startDate, endDate, caliber) {
+        const months = [];
+        const cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+        const endMonth = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+        let guard = 0;
+        while (cur <= endMonth && guard < 36) {
+          const y = cur.getFullYear();
+          const m = cur.getMonth();
+          const mStart = new Date(y, m, 1);
+          const mEnd = new Date(y, m + 1, 0);
+          const effStart = mStart < startDate ? startDate : mStart;
+          const effEnd = mEnd > endDate ? endDate : mEnd;
+          const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+          const byCat = {};
+          let total = 0;
+
+          state.records.forEach(r => {
+            const val = getRecordAmountInRange(r, effStart, effEnd, caliber);
+            if (val > 0) {
+              const cat = r.category || 'other';
+              byCat[cat] = (byCat[cat] || 0) + val;
+              total += val;
+            }
+          });
+
+          const shortYr = String(y).slice(2);
+          const lbl = (m === 0 || months.length === 0) ? `${shortYr}/${m + 1}月` : `${m + 1}月`;
+          months.push({ key, label: lbl, fullLabel: key, byCat, total });
+          cur.setMonth(cur.getMonth() + 1);
+          guard++;
+        }
+        return months.slice(-18);
+      }
+
+      /* ================= Formatting Helpers ================= */
+      function fmtMoney(v, decimals = 0) {
+        if (v === null || v === undefined || isNaN(v)) return '--';
+        return '¥' + Number(v).toLocaleString('zh-CN', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function fmtNum(v, decimals = 2) {
+        if (v === null || v === undefined || isNaN(v)) return '--';
+        return Number(v).toFixed(decimals);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* ================= Toast & Confirm ================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function openConfirm(title, desc, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmDesc').textContent = desc;
+        confirmCallback = onOk;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.remove('open');
+        confirmCallback = null;
+      }
+
+      /* ================= Render Charts (Pure SVG) ================= */
+      function renderMonthlyChart(months, catMap) {
+        const box = document.getElementById('monthlyChartBox');
+        const legendEl = document.getElementById('monthlyLegend');
+        const tooltip = document.getElementById('monthlyTooltip');
+
+        // Remove old chart wrap
+        const oldWrap = box.querySelector('.chart-scroll');
+        if (oldWrap) oldWrap.remove();
+        const oldHint = box.querySelector('.scroll-hint');
+        if (oldHint) oldHint.remove();
+        const oldSvg = box.querySelector('svg');
+        if (oldSvg) oldSvg.remove();
+        legendEl.innerHTML = '';
+
+        if (!months.length || months.every(m => m.total <= 0)) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = '当前区间暂无支出记录';
+          const oldEmpty = box.querySelector('.empty-state');
+          if (oldEmpty) oldEmpty.remove();
+          box.appendChild(empty);
+          return;
+        }
+        const oldEmpty = box.querySelector('.empty-state');
+        if (oldEmpty) oldEmpty.remove();
+
+        const W = Math.max(560, months.length * 46);
+        const H = 228;
+        const pad = { top: 22, right: 14, bottom: 32, left: 46 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const maxVal = Math.max(...months.map(m => m.total), 100);
+        const yMax = Math.ceil(maxVal / 100) * 100;
+        const usedCats = new Set();
+        months.forEach(m => Object.keys(m.byCat).forEach(k => usedCats.add(k)));
+        const catOrder = getAllCategories().map(c => c.id).filter(id => usedCats.has(id));
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+        // Y gridlines
+        for (let i = 0; i <= 4; i++) {
+          const val = (yMax / 4) * i;
+          const y = pad.top + plotH - (val / yMax) * plotH;
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', pad.left);
+          line.setAttribute('x2', W - pad.right);
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+          line.setAttribute('stroke', '#e2e8f0');
+          line.setAttribute('stroke-dasharray', i === 0 ? '' : '3,3');
+          svg.appendChild(line);
+
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', pad.left - 8);
+          txt.setAttribute('y', y + 4);
+          txt.setAttribute('text-anchor', 'end');
+          txt.setAttribute('font-size', '10.5');
+          txt.setAttribute('fill', '#64748b');
+          txt.textContent = val >= 1000 ? (val / 1000).toFixed(1) + 'k' : Math.round(val);
+          svg.appendChild(txt);
+        }
+
+        const step = plotW / months.length;
+        const barW = Math.min(36, step * 0.56);
+
+        months.forEach((m, idx) => {
+          const cx = pad.left + idx * step + step / 2;
+          const x = cx - barW / 2;
+          let accY = pad.top + plotH;
+
+          catOrder.forEach(catId => {
+            const v = m.byCat[catId] || 0;
+            if (v <= 0) return;
+            const h = (v / yMax) * plotH;
+            accY -= h;
+            const rect = document.createElementNS(ns, 'rect');
+            rect.setAttribute('x', x);
+            rect.setAttribute('y', accY);
+            rect.setAttribute('width', barW);
+            rect.setAttribute('height', Math.max(h, 1.5));
+            rect.setAttribute('rx', '2');
+            rect.setAttribute('fill', (catMap[catId] && catMap[catId].color) || '#64748b');
+            svg.appendChild(rect);
+          });
+
+          // Total value label on top
+          if (m.total > 0) {
+            const topTxt = document.createElementNS(ns, 'text');
+            topTxt.setAttribute('x', cx);
+            topTxt.setAttribute('y', Math.max(12, accY - 5));
+            topTxt.setAttribute('text-anchor', 'middle');
+            topTxt.setAttribute('font-size', '10');
+            topTxt.setAttribute('font-weight', '700');
+            topTxt.setAttribute('fill', '#334155');
+            topTxt.textContent = Math.round(m.total);
+            svg.appendChild(topTxt);
+          }
+
+          // X label
+          const xTxt = document.createElementNS(ns, 'text');
+          xTxt.setAttribute('x', cx);
+          xTxt.setAttribute('y', H - 8);
+          xTxt.setAttribute('text-anchor', 'middle');
+          xTxt.setAttribute('font-size', '11');
+          xTxt.setAttribute('fill', '#475569');
+          xTxt.textContent = m.label;
+          svg.appendChild(xTxt);
+
+          // Invisible hit area for tooltip
+          const hit = document.createElementNS(ns, 'rect');
+          hit.setAttribute('x', pad.left + idx * step);
+          hit.setAttribute('y', pad.top);
+          hit.setAttribute('width', step);
+          hit.setAttribute('height', plotH);
+          hit.setAttribute('fill', 'transparent');
+          hit.style.cursor = 'pointer';
+          const showTip = () => {
+            const lines = Object.entries(m.byCat)
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, v]) => `${(catMap[k] && catMap[k].name) || k}: ${fmtMoney(v, 1)}`);
+            tooltip.innerHTML = `<div style="font-weight:700;margin-bottom:3px;">${m.fullLabel} · 共 ${fmtMoney(m.total, 1)}</div>` + lines.join('<br/>');
+            tooltip.style.opacity = '1';
+            const pctX = (cx / W) * 100;
+            tooltip.style.left = pctX > 65 ? 'auto' : Math.max(4, pctX - 10) + '%';
+            tooltip.style.right = pctX > 65 ? '4%' : 'auto';
+            tooltip.style.top = '8px';
+          };
+          hit.addEventListener('mouseenter', showTip);
+          hit.addEventListener('click', showTip);
+          hit.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+          svg.appendChild(hit);
+        });
+
+        const scrollEl = document.createElement('div');
+        scrollEl.className = 'chart-scroll';
+        const innerEl = document.createElement('div');
+        innerEl.className = 'chart-scroll-inner';
+        innerEl.style.minWidth = `${Math.max(320, months.length * 44)}px`;
+        innerEl.appendChild(svg);
+        scrollEl.appendChild(innerEl);
+        box.appendChild(scrollEl);
+
+        if (months.length > 7) {
+          const hint = document.createElement('div');
+          hint.className = 'scroll-hint show';
+          hint.textContent = '← 左右滑动查看全部月份 →';
+          box.appendChild(hint);
+          requestAnimationFrame(() => { scrollEl.scrollLeft = scrollEl.scrollWidth; });
+        }
+
+        // Legend
+        catOrder.forEach(catId => {
+          const c = catMap[catId] || { name: catId, color: '#64748b' };
+          const item = document.createElement('span');
+          item.className = 'legend-item';
+          item.innerHTML = `<span class="legend-swatch" style="background:${c.color}"></span>${escapeHtml(c.name)}`;
+          legendEl.appendChild(item);
+        });
+      }
+
+      function renderFuelTrendChart(stages) {
+        const box = document.getElementById('fuelChartBox');
+        const tooltip = document.getElementById('fuelTooltip');
+        const oldWrap = box.querySelector('.chart-scroll');
+        if (oldWrap) oldWrap.remove();
+        const oldHint = box.querySelector('.scroll-hint');
+        if (oldHint) oldHint.remove();
+        const oldSvg = box.querySelector('svg');
+        if (oldSvg) oldSvg.remove();
+        const oldEmpty = box.querySelector('.empty-state');
+        if (oldEmpty) oldEmpty.remove();
+
+        const recent = stages.slice(-12);
+        if (recent.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.style.padding = '24px 12px';
+          empty.textContent = '至少记录 2 次「加满」后自动生成油耗趋势折线';
+          box.appendChild(empty);
+          return;
+        }
+
+        const W = Math.max(400, recent.length * 52);
+        const H = 196;
+        const pad = { top: 22, right: 20, bottom: 30, left: 38 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const vals = recent.map(s => s.lPer100);
+        const minV = Math.max(0, Math.floor(Math.min(...vals) - 1));
+        const maxV = Math.ceil(Math.max(...vals) + 1);
+        const span = Math.max(2, maxV - minV);
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+        // Y grid
+        for (let i = 0; i <= 3; i++) {
+          const v = minV + (span / 3) * i;
+          const y = pad.top + plotH - ((v - minV) / span) * plotH;
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', pad.left);
+          line.setAttribute('x2', W - pad.right);
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+          line.setAttribute('stroke', '#e2e8f0');
+          line.setAttribute('stroke-dasharray', i === 0 ? '' : '3,3');
+          svg.appendChild(line);
+
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', pad.left - 6);
+          txt.setAttribute('y', y + 4);
+          txt.setAttribute('text-anchor', 'end');
+          txt.setAttribute('font-size', '10');
+          txt.setAttribute('fill', '#64748b');
+          txt.textContent = v.toFixed(1);
+          svg.appendChild(txt);
+        }
+
+        const coords = recent.map((s, idx) => {
+          const x = recent.length === 1
+            ? pad.left + plotW / 2
+            : pad.left + (idx / (recent.length - 1)) * plotW;
+          const y = pad.top + plotH - ((s.lPer100 - minV) / span) * plotH;
+          return { x, y, s };
+        });
+
+        // Area fill
+        if (coords.length > 1) {
+          const areaPath = `M ${coords[0].x} ${pad.top + plotH} ` +
+            coords.map(c => `L ${c.x} ${c.y}`).join(' ') +
+            ` L ${coords[coords.length - 1].x} ${pad.top + plotH} Z`;
+          const area = document.createElementNS(ns, 'path');
+          area.setAttribute('d', areaPath);
+          area.setAttribute('fill', 'rgba(37, 99, 235, 0.10)');
+          svg.appendChild(area);
+
+          const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+          const poly = document.createElementNS(ns, 'path');
+          poly.setAttribute('d', linePath);
+          poly.setAttribute('fill', 'none');
+          poly.setAttribute('stroke', '#2563eb');
+          poly.setAttribute('stroke-width', '2.5');
+          poly.setAttribute('stroke-linejoin', 'round');
+          svg.appendChild(poly);
+        }
+
+        coords.forEach((c) => {
+          const circle = document.createElementNS(ns, 'circle');
+          circle.setAttribute('cx', c.x);
+          circle.setAttribute('cy', c.y);
+          circle.setAttribute('r', '4.5');
+          circle.setAttribute('fill', '#ffffff');
+          circle.setAttribute('stroke', '#2563eb');
+          circle.setAttribute('stroke-width', '2.5');
+          svg.appendChild(circle);
+
+          const lbl = document.createElementNS(ns, 'text');
+          lbl.setAttribute('x', c.x);
+          lbl.setAttribute('y', c.y - 9);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-size', '10');
+          lbl.setAttribute('font-weight', '700');
+          lbl.setAttribute('fill', '#1e3a8a');
+          lbl.textContent = c.s.lPer100.toFixed(1);
+          svg.appendChild(lbl);
+
+          const xLbl = document.createElementNS(ns, 'text');
+          xLbl.setAttribute('x', c.x);
+          xLbl.setAttribute('y', H - 6);
+          xLbl.setAttribute('text-anchor', 'middle');
+          xLbl.setAttribute('font-size', '10');
+          xLbl.setAttribute('fill', '#64748b');
+          xLbl.textContent = c.s.date.slice(5);
+          svg.appendChild(xLbl);
+
+          const hit = document.createElementNS(ns, 'circle');
+          hit.setAttribute('cx', c.x);
+          hit.setAttribute('cy', c.y);
+          hit.setAttribute('r', '14');
+          hit.setAttribute('fill', 'transparent');
+          hit.style.cursor = 'pointer';
+          const showTip = () => {
+            tooltip.innerHTML =
+              `<strong>${c.s.date}</strong><br/>` +
+              `百公里油耗：${c.s.lPer100.toFixed(2)} L/100km<br/>` +
+              `每公里油费：¥${c.s.costPerKm.toFixed(2)}/km<br/>` +
+              `区间行驶：${c.s.distance} km` +
+              (c.s.fillsMerged > 1 ? `（合并${c.s.fillsMerged}次）` : '');
+            tooltip.style.opacity = '1';
+            const pctX = (c.x / W) * 100;
+            tooltip.style.left = pctX > 58 ? 'auto' : Math.max(4, pctX - 8) + '%';
+            tooltip.style.right = pctX > 58 ? '4%' : 'auto';
+            tooltip.style.top = '6px';
+          };
+          hit.addEventListener('mouseenter', showTip);
+          hit.addEventListener('click', showTip);
+          hit.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+          svg.appendChild(hit);
+        });
+
+        const scrollEl = document.createElement('div');
+        scrollEl.className = 'chart-scroll';
+        const innerEl = document.createElement('div');
+        innerEl.className = 'chart-scroll-inner';
+        innerEl.style.minWidth = `${Math.max(300, recent.length * 50)}px`;
+        innerEl.appendChild(svg);
+        scrollEl.appendChild(innerEl);
+        box.appendChild(scrollEl);
+
+        if (recent.length > 6) {
+          const hint = document.createElement('div');
+          hint.className = 'scroll-hint show';
+          hint.textContent = '← 左右滑动查看更早油耗 →';
+          box.appendChild(hint);
+          requestAnimationFrame(() => { scrollEl.scrollLeft = scrollEl.scrollWidth; });
+        }
+      }
+
+      function renderBreakdownChart(catTotals, totalSpend, catMap) {
+        const donutBox = document.getElementById('donutChartBox');
+        const barsBox = document.getElementById('catBarsBox');
+        donutBox.innerHTML = '';
+        barsBox.innerHTML = '';
+
+        const entries = Object.entries(catTotals)
+          .filter(([, v]) => v > 0)
+          .sort((a, b) => b[1] - a[1]);
+
+        if (!entries.length || totalSpend <= 0) {
+          barsBox.innerHTML = '<div class="empty-state" style="padding:18px;">暂无费用数据</div>';
+          return;
+        }
+
+        const size = 160, r = 56, cx = 80, cy = 80;
+        const circum = 2 * Math.PI * r;
+        let offset = 0;
+
+        let circles = '';
+        entries.forEach(([catId, val]) => {
+          const pct = val / totalSpend;
+          const dash = pct * circum;
+          const color = (catMap[catId] && catMap[catId].color) || '#64748b';
+          circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="22" stroke-dasharray="${dash} ${circum - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+          offset += dash;
+        });
+
+        donutBox.innerHTML = `
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="22"/>
+            ${circles}
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="#64748b">总支出</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">${fmtMoney(totalSpend, 0)}</text>
+          </svg>
+        `;
+
+        entries.forEach(([catId, val]) => {
+          const c = catMap[catId] || { name: catId, color: '#64748b' };
+          const pct = (val / totalSpend) * 100;
+          const row = document.createElement('div');
+          row.className = 'cat-bar-row';
+          row.innerHTML = `
+            <div class="cat-bar-top">
+              <span><strong>${escapeHtml(c.name)}</strong> <span style="color:var(--text-3);">${pct.toFixed(1)}%</span></span>
+              <span style="font-weight:700;">${fmtMoney(val, 1)}</span>
+            </div>
+            <div class="cat-bar-track">
+              <div class="cat-bar-fill" style="width:${pct.toFixed(1)}%; background:${c.color};"></div>
+            </div>
+          `;
+          barsBox.appendChild(row);
+        });
+      }
+
+      /* ================= Main Render Function ================= */
+      function renderAll() {
+        const catMap = getCategoryMap();
+        const latestOdo = getLatestOdometer();
+
+        // Header
+        document.getElementById('headerCarName').textContent = state.settings.carName || '我的燃油车';
+        document.getElementById('headerOdo').textContent = `当前表显 ${latestOdo.toLocaleString('zh-CN')} km`;
+        document.getElementById('demoBanner').style.display = state.isDemo ? 'flex' : 'none';
+
+        // Caliber buttons
+        document.getElementById('btnCaliberCash').classList.toggle('active', ui.caliber === 'cash');
+        document.getElementById('btnCaliberAmort').classList.toggle('active', ui.caliber === 'amortized');
+        document.getElementById('kpiCaliberTag').textContent = ui.caliber === 'amortized' ? '摊销' : '实付';
+        document.getElementById('caliberHintText').innerHTML = ui.caliber === 'amortized'
+          ? '<span class="badge-dot"></span><span>摊销口径：保险/车位按有效期日均分摊</span>'
+          : '<span class="badge-dot" style="background:#f59e0b;"></span><span>实付口径：按实际付款日期统计现金流</span>';
+
+        // Range pills
+        document.querySelectorAll('.pill-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.range === ui.range);
+        });
+
+        // Quick Strip
+        const strip = document.getElementById('quickStrip');
+        strip.innerHTML = '';
+        (state.templates || []).forEach(tpl => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quick-chip';
+          const c = catMap[tpl.category];
+          const dotColor = c ? c.color : '#2563eb';
+          btn.innerHTML = `<span class="legend-swatch" style="background:${dotColor};border-radius:50%;"></span>${escapeHtml(tpl.label)}`;
+          btn.addEventListener('click', () => openModalFromTemplate(tpl));
+          strip.appendChild(btn);
+        });
+
+        // Compute Analytics
+        const { start, end } = getRangeBounds(ui.range);
+        const isAll = ui.range === 'all';
+        const distInfo = computeDistanceInRange(start, end, isAll);
+        const fuelAnalytics = computeFuelAnalytics();
+
+        let totalSpend = 0;
+        let cashSpend = 0;
+        let amortSpend = 0;
+        let rangeFuelSpend = 0;
+        const catTotals = {};
+
+        state.records.forEach(r => {
+          const vCash = getRecordAmountInRange(r, start, end, 'cash');
+          const vAmort = getRecordAmountInRange(r, start, end, 'amortized');
+          cashSpend += vCash;
+          amortSpend += vAmort;
+          const activeVal = ui.caliber === 'amortized' ? vAmort : vCash;
+          if (activeVal > 0) {
+            totalSpend += activeVal;
+            const cat = r.category || 'other';
+            catTotals[cat] = (catTotals[cat] || 0) + activeVal;
+            if (r.type === 'fuel') rangeFuelSpend += activeVal;
+          }
+        });
+
+        // KPI Values
+        const totalPerKmEl = document.getElementById('kpiTotalPerKm');
+        const totalPerKmSub = document.getElementById('kpiTotalPerKmSub');
+        if (distInfo.distance > 0 && totalSpend > 0) {
+          totalPerKmEl.innerHTML = `${(totalSpend / distInfo.distance).toFixed(2)}<span class="kpi-unit">元/km</span>`;
+          totalPerKmSub.textContent = `每百公里约 ${fmtMoney((totalSpend / distInfo.distance) * 100, 0)}`;
+        } else {
+          totalPerKmEl.innerHTML = `--<span class="kpi-unit">元/km</span>`;
+          totalPerKmSub.textContent = distInfo.distance === 0 ? '补录里程后自动计算' : '暂无支出记录';
+        }
+
+        const fuelPerKmEl = document.getElementById('kpiFuelPerKm');
+        const fuelAvgSub = document.getElementById('kpiFuelAvgSub');
+        const displayFuelPerKm = isAll && fuelAnalytics.cumCostPerKm !== null
+          ? fuelAnalytics.cumCostPerKm
+          : (distInfo.distance > 0 && rangeFuelSpend > 0 ? rangeFuelSpend / distInfo.distance : fuelAnalytics.cumCostPerKm);
+        fuelPerKmEl.innerHTML = displayFuelPerKm !== null
+          ? `${displayFuelPerKm.toFixed(2)}<span class="kpi-unit">元/km</span>`
+          : `--<span class="kpi-unit">元/km</span>`;
+        fuelAvgSub.textContent = fuelAnalytics.cumL !== null
+          ? `累计均耗 ${fuelAnalytics.cumL.toFixed(2)} L/100km`
+          : '满油2次后出精准油耗';
+
+        document.getElementById('kpiTotalSpend').textContent = fmtMoney(totalSpend, 0);
+        document.getElementById('kpiSpendCompare').textContent = ui.caliber === 'amortized'
+          ? `同期实付 ${fmtMoney(cashSpend, 0)}`
+          : `同期摊销 ${fmtMoney(amortSpend, 0)}`;
+
+        document.getElementById('kpiDistance').innerHTML = `${distInfo.distance.toLocaleString('zh-CN')}<span class="kpi-unit">km</span>`;
+        document.getElementById('kpiOdoRange').textContent = (distInfo.minOdo !== null && distInfo.maxOdo !== null && distInfo.distance > 0)
+          ? `${distInfo.minOdo.toLocaleString()} → ${distInfo.maxOdo.toLocaleString()}`
+          : '区间暂无里程跨度';
+
+        // Fuel Dual Track Cards
+        document.getElementById('fuelRecent3L').textContent = fuelAnalytics.recent3L !== null
+          ? `${fuelAnalytics.recent3L.toFixed(2)} L/100km` : '-- L/100km';
+        document.getElementById('fuelRecent3Cost').textContent = fuelAnalytics.recent3CostPerKm !== null
+          ? `油费 ¥${fuelAnalytics.recent3CostPerKm.toFixed(2)}/km` : '油费 -- 元/km';
+        document.getElementById('fuelAllL').textContent = fuelAnalytics.cumL !== null
+          ? `${fuelAnalytics.cumL.toFixed(2)} L/100km` : '-- L/100km';
+        document.getElementById('fuelAllCost').textContent = fuelAnalytics.cumCostPerKm !== null
+          ? `油费 ¥${fuelAnalytics.cumCostPerKm.toFixed(2)}/km` : '油费 -- 元/km';
+
+        // Charts
+        const monthlySeries = computeMonthlySeries(start, end, ui.caliber);
+        renderMonthlyChart(monthlySeries, catMap);
+        renderFuelTrendChart(fuelAnalytics.stages);
+        renderBreakdownChart(catTotals, totalSpend, catMap);
+
+        // Records View
+        renderRecordsView(catMap, fuelAnalytics.stageByRecordId);
+
+        // Fuel & Odo View
+        renderFuelLogView(fuelAnalytics.stages);
+
+        // Settings View
+        renderSettingsView();
+      }
+
+      function renderRecordsView(catMap, stageByRecordId) {
+        const filterSel = document.getElementById('filterCategory');
+        const prevVal = ui.filterCat;
+        filterSel.innerHTML = '<option value="all">全部分类</option>';
+        getAllCategories().forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = c.name;
+          filterSel.appendChild(opt);
+        });
+        const odoOpt = document.createElement('option');
+        odoOpt.value = 'odo';
+        odoOpt.textContent = '仅里程打卡';
+        filterSel.appendChild(odoOpt);
+        filterSel.value = prevVal;
+
+        const kw = ui.search.trim().toLowerCase();
+        const filtered = state.records.filter(r => {
+          if (ui.filterCat !== 'all') {
+            if (ui.filterCat === 'odo' && r.type !== 'odo') return false;
+            if (ui.filterCat !== 'odo' && r.category !== ui.filterCat) return false;
+          }
+          if (kw) {
+            const catName = (catMap[r.category] && catMap[r.category].name) || '';
+            const hay = `${catName} ${r.note || ''} ${r.fuelGrade || ''} ${r.date || ''}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        }).sort((a, b) => b.date.localeCompare(a.date) || (Number(b.odometer || 0) - Number(a.odometer || 0)));
+
+        const container = document.getElementById('recordsContainer');
+        container.innerHTML = '';
+        if (!filtered.length) {
+          container.innerHTML = '<div class="empty-state">没有找到匹配的账单记录，点击下方「+」记一笔</div>';
+          return;
+        }
+
+        const groups = {};
+        filtered.forEach(r => {
+          const ym = ymKey(r.date) || '未知日期';
+          if (!groups[ym]) groups[ym] = [];
+          groups[ym].push(r);
+        });
+
+        Object.keys(groups).sort((a, b) => b.localeCompare(a)).forEach(ym => {
+          const list = groups[ym];
+          const monthSum = list.reduce((s, r) => s + (r.type === 'odo' ? 0 : Number(r.amount || 0)), 0);
+          const groupEl = document.createElement('div');
+          groupEl.className = 'month-group';
+
+          const head = document.createElement('div');
+          head.className = 'month-header';
+          head.innerHTML = `<span>${ym}（${list.length} 笔）</span><span>实付 ${fmtMoney(monthSum, 1)}</span>`;
+          groupEl.appendChild(head);
+
+          const cardList = document.createElement('div');
+          cardList.className = 'record-list';
+
+          list.forEach(r => {
+            const item = document.createElement('div');
+            item.className = 'record-item';
+            const isOdo = r.type === 'odo';
+            const cat = catMap[r.category] || { name: isOdo ? '里程打卡' : '其他', color: '#64748b', short: isOdo ? '程' : '杂' };
+            let tagsHtml = '';
+
+            if (r.type === 'fuel') {
+              const st = stageByRecordId[r.id];
+              if (st && st.status === 'settled') {
+                tagsHtml += `<span class="tag success">${st.lPer100.toFixed(1)}L/百公里 · ¥${st.costPerKm.toFixed(2)}/km</span>`;
+              } else if (st && st.status === 'pending') {
+                tagsHtml += `<span class="tag warn">${st.label}</span>`;
+              } else if (st && st.status === 'baseline') {
+                tagsHtml += `<span class="tag gray">满油基准</span>`;
+              }
+            }
+            if (r.amortize && r.amortize.start && r.amortize.end) {
+              const days = diffDaysInclusive(r.amortize.start, r.amortize.end);
+              tagsHtml += `<span class="tag">摊销 ${days}天</span>`;
+            }
+
+            const metaParts = [r.date];
+            if (r.type === 'fuel') {
+              if (r.fuelGrade) metaParts.push(r.fuelGrade);
+              if (r.liters) metaParts.push(`${Number(r.liters).toFixed(2)}L`);
+              if (r.price) metaParts.push(`¥${Number(r.price).toFixed(2)}/L`);
+            }
+            if (r.odometer) metaParts.push(`${Number(r.odometer).toLocaleString()} km`);
+            if (r.note) metaParts.push(r.note);
+
+            item.innerHTML = `
+              <div class="record-icon" style="background:${isOdo ? '#0f172a' : cat.color};">${escapeHtml(cat.short || cat.name.slice(0, 1))}</div>
+              <div class="record-body">
+                <div class="record-top">
+                  <span class="record-title">${escapeHtml(isOdo ? '里程打卡' : cat.name)}</span>
+                  ${tagsHtml}
+                </div>
+                <div class="record-meta">${escapeHtml(metaParts.join(' · '))}</div>
+              </div>
+              <div class="record-amount">
+                <div class="record-money">${isOdo ? (Number(r.odometer).toLocaleString() + ' km') : fmtMoney(r.amount, 2)}</div>
+                ${r.amortize && r.amortize.start ? `<div class="record-submoney">日均 ${fmtMoney(r.amount / Math.max(1, diffDaysInclusive(r.amortize.start, r.amortize.end)), 2)}</div>` : ''}
+              </div>
+            `;
+            item.addEventListener('click', () => openEditModal(r));
+            cardList.appendChild(item);
+          });
+
+          groupEl.appendChild(cardList);
+          container.appendChild(groupEl);
+        });
+      }
+
+      function renderFuelLogView(stages) {
+        const stagesEl = document.getElementById('fuelStagesList');
+        if (!stages.length) {
+          stagesEl.innerHTML = '<div class="empty-state" style="padding:20px;">尚无已结算的满油阶段（需至少 2 次勾选「加满」的加油记录）</div>';
+        } else {
+          stagesEl.innerHTML = '<div class="record-list">' + stages.slice().reverse().map(s => `
+            <div class="record-item" style="cursor:default;">
+              <div class="record-icon" style="background:#ef4444;">油</div>
+              <div class="record-body">
+                <div class="record-top">
+                  <span class="record-title">${s.lPer100.toFixed(2)} L/100km</span>
+                  <span class="tag success">¥${s.costPerKm.toFixed(2)}/km</span>
+                  ${s.fillsMerged > 1 ? `<span class="tag warn">合并${s.fillsMerged}次加油</span>` : ''}
+                </div>
+                <div class="record-meta">${s.date} · 行驶 ${s.distance} km (${s.fromOdo.toLocaleString()}→${s.toOdo.toLocaleString()}) · 耗油 ${s.liters.toFixed(2)}L</div>
+              </div>
+              <div class="record-amount">
+                <div class="record-money">${fmtMoney(s.cost, 1)}</div>
+              </div>
+            </div>
+          `).join('') + '</div>';
+        }
+
+        const odoList = state.records
+          .filter(r => r.type === 'odo')
+          .sort((a, b) => b.date.localeCompare(a.date));
+        const odoEl = document.getElementById('odoLogList');
+        if (!odoList.length) {
+          odoEl.innerHTML = '<div class="empty-state" style="padding:18px;">暂无独立里程打卡记录</div>';
+        } else {
+          odoEl.innerHTML = '';
+          const wrap = document.createElement('div');
+          wrap.className = 'record-list';
+          odoList.forEach(r => {
+            const row = document.createElement('div');
+            row.className = 'record-item';
+            row.innerHTML = `
+              <div class="record-icon" style="background:#0f172a;">程</div>
+              <div class="record-body">
+                <div class="record-title">${Number(r.odometer).toLocaleString()} km</div>
+                <div class="record-meta">${r.date}${r.note ? ' · ' + escapeHtml(r.note) : ''}</div>
+              </div>
+              <div class="record-submoney">点击编辑</div>
+            `;
+            row.addEventListener('click', () => openEditModal(r));
+            wrap.appendChild(row);
+          });
+          odoEl.appendChild(wrap);
+        }
+      }
+
+      function renderSettingsView() {
+        document.getElementById('setCarName').value = state.settings.carName || '';
+        document.getElementById('setFuelGrade').value = state.settings.defaultFuelGrade || '92#';
+        document.getElementById('setInitialOdo').value = state.settings.initialOdometer || 0;
+
+        const list = document.getElementById('customCatList');
+        list.innerHTML = '';
+        if (!state.customCategories.length) {
+          list.innerHTML = '<span style="font-size:12px;color:var(--text-3);">暂无自定义分类，内置已覆盖加油、保险、保养、维修、停车、高速、洗车、违章等</span>';
+        } else {
+          state.customCategories.forEach(c => {
+            const chip = document.createElement('span');
+            chip.className = 'manage-chip';
+            chip.innerHTML = `<span class="legend-swatch" style="background:${c.color}"></span>${escapeHtml(c.name)} <button type="button" aria-label="删除分类">&times;</button>`;
+            chip.querySelector('button').addEventListener('click', () => {
+              state.customCategories = state.customCategories.filter(x => x.id !== c.id);
+              saveState();
+              renderAll();
+              showToast('已删除自定义分类');
+            });
+            list.appendChild(chip);
+          });
+        }
+      }
+
+      /* ================= Modal Logic ================= */
+      function populateCategorySelect() {
+        const sel = document.getElementById('fCategory');
+        sel.innerHTML = '';
+        getAllCategories().filter(c => c.id !== 'fuel').forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = c.name;
+          sel.appendChild(opt);
+        });
+      }
+
+      function setModalMode(mode) {
+        ui.modalMode = mode;
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.mode === mode);
+        });
+
+        const isFuel = mode === 'fuel';
+        const isExp = mode === 'expense';
+        const isOdo = mode === 'odo';
+
+        document.getElementById('wrapCategory').style.display = isExp ? 'flex' : 'none';
+        document.getElementById('wrapFuelGrade').style.display = isFuel ? 'flex' : 'none';
+        document.getElementById('wrapAmount').style.display = isOdo ? 'none' : 'flex';
+        document.getElementById('wrapPrice').style.display = isFuel ? 'flex' : 'none';
+        document.getElementById('wrapLiters').style.display = isFuel ? 'flex' : 'none';
+        document.getElementById('wrapFullTank').style.display = isFuel ? 'flex' : 'none';
+        document.getElementById('wrapAmortizeToggle').style.display = isExp ? 'flex' : 'none';
+
+        const odoWrap = document.getElementById('wrapOdo');
+        odoWrap.style.display = 'flex';
+        odoWrap.classList.toggle('full', isOdo);
+
+        const odoInput = document.getElementById('fOdo');
+        odoInput.required = isFuel || isOdo;
+        document.getElementById('fAmount').required = !isOdo;
+      }
+
+      function openAddModal(mode = 'fuel') {
+        populateCategorySelect();
+        document.getElementById('recordForm').reset();
+        document.getElementById('editRecordId').value = '';
+        document.getElementById('modalTitle').textContent = '记一笔';
+        document.getElementById('btnDeleteRecord').style.display = 'none';
+        document.getElementById('modeTabs').style.display = 'grid';
+        document.getElementById('fDate').value = todayStr();
+        document.getElementById('fFuelGrade').value = state.settings.defaultFuelGrade || '92#';
+        document.getElementById('fIsFull').checked = true;
+        document.getElementById('fUseAmortize').checked = false;
+        document.getElementById('amortizeBox').classList.remove('show');
+        document.getElementById('odoWarnText').classList.remove('show');
+
+        const latestOdo = getLatestOdometer();
+        document.getElementById('lastOdoHint').textContent = latestOdo > 0 ? `上次 ${latestOdo}` : '';
+        if (mode === 'fuel') {
+          const lp = getLastFuelPrice();
+          if (lp) document.getElementById('fPrice').value = lp;
+        }
+
+        setModalMode(mode);
+        document.getElementById('recordModal').classList.add('open');
+      }
+
+      function openModalFromTemplate(tpl) {
+        openAddModal(tpl.mode || 'expense');
+        if (tpl.mode === 'expense' && tpl.category) {
+          document.getElementById('fCategory').value = tpl.category;
+        }
+        if (tpl.amount) document.getElementById('fAmount').value = tpl.amount;
+        if (tpl.note) document.getElementById('fNote').value = tpl.note;
+      }
+
+      function openEditModal(rec) {
+        populateCategorySelect();
+        document.getElementById('recordForm').reset();
+        document.getElementById('editRecordId').value = rec.id;
+        document.getElementById('modalTitle').textContent = '编辑记录';
+        document.getElementById('btnDeleteRecord').style.display = 'inline-flex';
+        document.getElementById('modeTabs').style.display = 'none';
+        document.getElementById('odoWarnText').classList.remove('show');
+
+        const mode = rec.type === 'fuel' ? 'fuel' : (rec.type === 'odo' ? 'odo' : 'expense');
+        setModalMode(mode);
+
+        document.getElementById('fDate').value = rec.date || todayStr();
+        if (rec.category && mode === 'expense') document.getElementById('fCategory').value = rec.category;
+        if (rec.fuelGrade) document.getElementById('fFuelGrade').value = rec.fuelGrade;
+        if (rec.amount !== undefined && rec.amount !== null) document.getElementById('fAmount').value = rec.amount;
+        if (rec.price) document.getElementById('fPrice').value = rec.price;
+        if (rec.liters) document.getElementById('fLiters').value = rec.liters;
+        if (rec.odometer) document.getElementById('fOdo').value = rec.odometer;
+        document.getElementById('fIsFull').checked = rec.isFull !== false;
+        document.getElementById('fNote').value = rec.note || '';
+
+        const hasAmort = !!(rec.amortize && rec.amortize.start && rec.amortize.end);
+        document.getElementById('fUseAmortize').checked = hasAmort;
+        document.getElementById('amortizeBox').classList.toggle('show', hasAmort);
+        if (hasAmort) {
+          document.getElementById('fAmortStart').value = rec.amortize.start;
+          document.getElementById('fAmortEnd').value = rec.amortize.end;
+        }
+
+        document.getElementById('recordModal').classList.add('open');
+      }
+
+      function closeModal() {
+        document.getElementById('recordModal').classList.remove('open');
+      }
+
+      /* ================= Fuel 2-of-3 Smart Link ================= */
+      function handleFuelCalc(changed) {
+        if (ui.modalMode !== 'fuel') return;
+        const amtEl = document.getElementById('fAmount');
+        const prcEl = document.getElementById('fPrice');
+        const litEl = document.getElementById('fLiters');
+
+        const a = parseFloat(amtEl.value);
+        const p = parseFloat(prcEl.value);
+        const l = parseFloat(litEl.value);
+
+        if (changed === 'amount' && a > 0 && p > 0) {
+          litEl.value = (a / p).toFixed(2);
+        } else if (changed === 'price') {
+          if (a > 0 && p > 0) litEl.value = (a / p).toFixed(2);
+          else if (l > 0 && p > 0) amtEl.value = (l * p).toFixed(2);
+        } else if (changed === 'liters') {
+          if (p > 0 && l > 0) amtEl.value = (l * p).toFixed(2);
+          else if (a > 0 && l > 0) prcEl.value = (a / l).toFixed(2);
+        }
+      }
+
+      function checkOdoWarning() {
+        const val = parseFloat(document.getElementById('fOdo').value);
+        const editId = document.getElementById('editRecordId').value;
+        const warnEl = document.getElementById('odoWarnText');
+        if (!val || editId) {
+          warnEl.classList.remove('show');
+          return;
+        }
+        const latest = getLatestOdometer();
+        if (latest > 0 && val < latest) {
+          warnEl.textContent = `提示：输入的里程 (${val} km) 小于当前最新记录 (${latest} km)，若是补录历史账单可忽略。`;
+          warnEl.classList.add('show');
+        } else {
+          warnEl.classList.remove('show');
+        }
+      }
+
+      /* ================= Export / Import ================= */
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportJson() {
+        const data = JSON.stringify(state, null, 2);
+        downloadFile(data, `car-ledger-backup-${todayStr()}.json`, 'application/json');
+        showToast('已导出 JSON 备份文件');
+      }
+
+      function exportCsv() {
+        const catMap = getCategoryMap();
+        const header = ['日期', '类型', '分类', '金额(元)', '油价(元/L)', '油量(L)', '油号', '是否加满', '里程(km)', '摊销开始', '摊销结束', '备注'];
+        const rows = state.records.slice().sort((a, b) => a.date.localeCompare(b.date)).map(r => {
+          const catName = r.type === 'odo' ? '里程打卡' : ((catMap[r.category] && catMap[r.category].name) || r.category || '');
+          return [
+            r.date || '',
+            r.type || '',
+            catName,
+            r.amount || '',
+            r.price || '',
+            r.liters || '',
+            r.fuelGrade || '',
+            r.type === 'fuel' ? (r.isFull ? '是' : '否') : '',
+            r.odometer || '',
+            (r.amortize && r.amortize.start) || '',
+            (r.amortize && r.amortize.end) || '',
+            (r.note || '').replace(/"/g, '""')
+          ].map(v => `"${v}"`).join(',');
+        });
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        downloadFile(csv, `car-ledger-${todayStr()}.csv`, 'text/csv;charset=utf-8');
+        showToast('已导出 CSV 表格');
+      }
+
+      /* ================= Event Wiring ================= */
+      function bindEvents() {
+        // Caliber toggle
+        document.getElementById('btnCaliberCash').addEventListener('click', () => {
+          ui.caliber = 'cash';
+          renderAll();
+        });
+        document.getElementById('btnCaliberAmort').addEventListener('click', () => {
+          ui.caliber = 'amortized';
+          renderAll();
+        });
+
+        // Range pills
+        document.querySelectorAll('.pill-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.range = btn.dataset.range;
+            renderAll();
+          });
+        });
+
+        // Bottom nav
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.view = btn.dataset.view;
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.main-view').forEach(v => v.classList.toggle('active', v.id === ui.view));
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          });
+        });
+
+        // Open/Close Modal
+        document.getElementById('btnOpenAdd').addEventListener('click', () => openAddModal('fuel'));
+        document.getElementById('btnQuickFuel').addEventListener('click', () => openAddModal('fuel'));
+        document.getElementById('btnQuickOdo').addEventListener('click', () => openAddModal('odo'));
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('recordModal').addEventListener('click', (e) => {
+          if (e.target.id === 'recordModal') closeModal();
+        });
+
+        // Mode tabs
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          t.addEventListener('click', () => {
+            setModalMode(t.dataset.mode);
+            if (t.dataset.mode === 'fuel' && !document.getElementById('fPrice').value) {
+              const lp = getLastFuelPrice();
+              if (lp) document.getElementById('fPrice').value = lp;
+            }
+          });
+        });
+
+        // Smart fuel linking
+        document.getElementById('fAmount').addEventListener('input', () => handleFuelCalc('amount'));
+        document.getElementById('fPrice').addEventListener('input', () => handleFuelCalc('price'));
+        document.getElementById('fLiters').addEventListener('input', () => handleFuelCalc('liters'));
+        document.getElementById('fOdo').addEventListener('input', checkOdoWarning);
+
+        // Amortize toggle & presets
+        document.getElementById('fUseAmortize').addEventListener('change', (e) => {
+          const box = document.getElementById('amortizeBox');
+          box.classList.toggle('show', e.target.checked);
+          if (e.target.checked && !document.getElementById('fAmortStart').value) {
+            const d = document.getElementById('fDate').value || todayStr();
+            document.getElementById('fAmortStart').value = d;
+            document.getElementById('fAmortEnd').value = addDays(d, 364);
+          }
+        });
+
+        document.querySelectorAll('[data-amort-days]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const days = Number(btn.dataset.amortDays);
+            const start = document.getElementById('fAmortStart').value || document.getElementById('fDate').value || todayStr();
+            document.getElementById('fAmortStart').value = start;
+            document.getElementById('fAmortEnd').value = addDays(start, days - 1);
+          });
+        });
+
+        // Submit Form
+        document.getElementById('recordForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editRecordId').value;
+          const date = document.getElementById('fDate').value || todayStr();
+          const mode = ui.modalMode;
+          const odoVal = parseFloat(document.getElementById('fOdo').value);
+          const amtVal = parseFloat(document.getElementById('fAmount').value);
+          const note = document.getElementById('fNote').value.trim();
+
+          if (mode === 'odo' && !(odoVal > 0)) {
+            showToast('请填写有效的当前里程');
+            return;
+          }
+          if (mode !== 'odo' && !(amtVal > 0)) {
+            showToast('请填写大于 0 的金额');
+            return;
+          }
+          if (mode === 'fuel' && !(odoVal > 0)) {
+            showToast('记加油需填写当前总里程以计算油耗');
+            return;
+          }
+
+          const record = {
+            id: editId || uid(),
+            type: mode,
+            category: mode === 'fuel' ? 'fuel' : (mode === 'odo' ? 'odo' : document.getElementById('fCategory').value),
+            date,
+            amount: mode === 'odo' ? 0 : Number(amtVal.toFixed(2)),
+            odometer: odoVal > 0 ? Math.round(odoVal) : null,
+            note
+          };
+
+          if (mode === 'fuel') {
+            const p = parseFloat(document.getElementById('fPrice').value);
+            const l = parseFloat(document.getElementById('fLiters').value);
+            record.price = p > 0 ? Number(p.toFixed(2)) : null;
+            record.liters = l > 0 ? Number(l.toFixed(2)) : (p > 0 ? Number((amtVal / p).toFixed(2)) : null);
+            record.fuelGrade = document.getElementById('fFuelGrade').value;
+            record.isFull = document.getElementById('fIsFull').checked;
+          }
+
+          if (mode === 'expense' && document.getElementById('fUseAmortize').checked) {
+            const aStart = document.getElementById('fAmortStart').value;
+            const aEnd = document.getElementById('fAmortEnd').value;
+            if (aStart && aEnd && aEnd >= aStart) {
+              record.amortize = { start: aStart, end: aEnd };
+            }
+          }
+
+          if (editId) {
+            const idx = state.records.findIndex(r => r.id === editId);
+            if (idx >= 0) state.records[idx] = record;
+            showToast('记录已更新');
+          } else {
+            state.records.push(record);
+            showToast('记账成功');
+          }
+
+          saveState();
+          closeModal();
+          renderAll();
+        });
+
+        // Delete Record
+        document.getElementById('btnDeleteRecord').addEventListener('click', () => {
+          const editId = document.getElementById('editRecordId').value;
+          if (!editId) return;
+          openConfirm('删除记录', '确定要删除这条用车记录吗？此操作无法撤销。', () => {
+            state.records = state.records.filter(r => r.id !== editId);
+            saveState();
+            closeModal();
+            renderAll();
+            showToast('记录已删除');
+          });
+        });
+
+        // Search & Filter
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          ui.search = e.target.value;
+          renderAll();
+        });
+        document.getElementById('filterCategory').addEventListener('change', (e) => {
+          ui.filterCat = e.target.value;
+          renderAll();
+        });
+
+        // Settings
+        document.getElementById('btnSaveSettings').addEventListener('click', () => {
+          state.settings.carName = document.getElementById('setCarName').value.trim() || '我的燃油车';
+          state.settings.defaultFuelGrade = document.getElementById('setFuelGrade').value;
+          state.settings.initialOdometer = Math.max(0, Number(document.getElementById('setInitialOdo').value) || 0);
+          saveState();
+          renderAll();
+          showToast('车辆设置已保存');
+        });
+
+        document.getElementById('btnAddCategory').addEventListener('click', () => {
+          const input = document.getElementById('newCatName');
+          const name = input.value.trim();
+          if (!name) { showToast('请输入分类名称'); return; }
+          const color = CUSTOM_COLORS[state.customCategories.length % CUSTOM_COLORS.length];
+          state.customCategories.push({
+            id: 'cat_' + Date.now().toString(36),
+            name,
+            color,
+            short: name.slice(0, 1)
+          });
+          input.value = '';
+          saveState();
+          renderAll();
+          showToast(`已添加分类「${name}」`);
+        });
+
+        // Demo clear / load / wipe
+        document.getElementById('btnClearDemo').addEventListener('click', () => {
+          openConfirm('清空示例账本', '将清空所有演示数据，并保留一个干净的空白账本供你正式使用。', () => {
+            state.isDemo = false;
+            state.settings.carName = '我的燃油车';
+            state.settings.initialOdometer = 0;
+            state.records = [];
+            saveState();
+            renderAll();
+            showToast('已清空示例，请先在设置或记一笔中录入当前里程');
+          });
+        });
+
+        document.getElementById('btnLoadDemo').addEventListener('click', () => {
+          openConfirm('载入示例账本', '这会用演示数据覆盖当前账本，建议先导出 JSON 备份。确定继续？', () => {
+            state = buildDemoState();
+            saveState();
+            renderAll();
+            showToast('已载入示例账本');
+          });
+        });
+
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+          openConfirm('清空全部数据', '确定清空所有账单与自定义分类？建议先导出备份。', () => {
+            state.isDemo = false;
+            state.records = [];
+            state.customCategories = [];
+            saveState();
+            renderAll();
+            showToast('已清空全部数据');
+          });
+        });
+
+        // Backup & Restore
+        document.getElementById('btnExportJson').addEventListener('click', exportJson);
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+        document.getElementById('btnImportCsv').addEventListener('click', () => {
+          document.getElementById('importCsvInput').click();
+        });
+        document.getElementById('importCsvInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const text = String(reader.result || '').replace(/^\uFEFF/, '');
+              const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+              if (lines.length < 2) throw new Error('Empty CSV');
+              const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
+              const isUserFmt = headers.some(h => h.includes('总里程')) && headers.some(h => h.includes('加油量'));
+              let added = 0;
+              for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                if (cols.length < 4) continue;
+                if (isUserFmt) {
+                  const [date, rawType, note, odoStr, , litersStr, amtStr] = cols;
+                  const amt = parseFloat(amtStr) || 0;
+                  const liters = parseFloat(litersStr) || 0;
+                  const odo = parseFloat(odoStr) || null;
+                  if (!date || (amt <= 0 && !odo)) continue;
+                  const isFuel = liters > 0;
+                  let cat = 'other';
+                  if (isFuel) cat = 'fuel';
+                  else if ((rawType || '').includes('改装')) cat = 'mod';
+                  else if ((note || '').includes('保险')) cat = 'insurance';
+                  else if ((note || '').includes('停车')) cat = 'parking';
+                  else if ((note || '').includes('刹车') || (note || '').includes('修')) cat = 'repair';
+                  else if ((rawType || '').includes('维保') || (note || '').includes('保养') || (note || '').includes('滤')) cat = 'maintenance';
+                  else if ((note || '').includes('洗车')) cat = 'wash';
+                  else if ((note || '').includes('高速') || (note || '').includes('ETC')) cat = 'toll';
+                  const rec = {
+                    id: uid(),
+                    type: isFuel ? 'fuel' : 'expense',
+                    category: cat,
+                    date,
+                    amount: Number(amt.toFixed(2)),
+                    odometer: odo ? Math.round(odo) : null,
+                    note: note || ''
+                  };
+                  if (isFuel) {
+                    rec.liters = Number(liters.toFixed(2));
+                    rec.price = Number((amt / liters).toFixed(2));
+                    rec.fuelGrade = state.settings.defaultFuelGrade || '92#';
+                    rec.isFull = true;
+                  }
+                  if (cat === 'insurance') {
+                    rec.amortize = { start: date, end: addDays(date, 364) };
+                  }
+                  state.records.push(rec);
+                  added++;
+                }
+              }
+              if (added === 0) throw new Error('No rows parsed');
+              state.isDemo = false;
+              saveState();
+              renderAll();
+              showToast(`成功导入 ${added} 条 CSV 记录`);
+            } catch (err) {
+              showToast('CSV 导入失败：请检查列格式');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          document.getElementById('importFileInput').click();
+        });
+        document.getElementById('importFileInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (!parsed || !Array.isArray(parsed.records)) throw new Error('Invalid format');
+              state = Object.assign({
+                isDemo: false,
+                settings: { carName: '我的燃油车', defaultFuelGrade: '92#', initialOdometer: 0 },
+                customCategories: [],
+                templates: DEFAULT_TEMPLATES.slice(),
+                records: []
+              }, parsed);
+              saveState();
+              renderAll();
+              showToast(`成功恢复 ${state.records.length} 条记录`);
+            } catch (err) {
+              showToast('导入失败：JSON 文件格式无效');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Confirm modal buttons
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (cb) cb();
+        });
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+          if (e.target.id === 'confirmModal') closeConfirm();
+        });
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.chart-box')) {
+            document.getElementById('monthlyTooltip').style.opacity = '0';
+            document.getElementById('fuelTooltip').style.opacity = '0';
+          }
+        });
+      }
+
+      /* ================= Init ================= */
+      async function init() {
+        const hasSaved = await loadState();
+        if (!hasSaved) {
+          state = buildDemoState();
+          await saveState();
+        }
+        bindEvents();
+        renderAll();
+      }
+
+      init();
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

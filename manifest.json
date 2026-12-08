@@ -1,0 +1,18 @@
+{
+  "name": "车账本 · 离线燃油车成本统计",
+  "short_name": "车账本",
+  "description": "零依赖纯静态离线燃油车记账与成本统计工具",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
