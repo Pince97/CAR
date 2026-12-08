@@ -1261,17 +1261,17 @@
 
           <div class="form-field" id="wrapAmount">
             <label class="form-label" for="fAmount">总金额 (元) <span class="form-hint" id="amountAutoHint"></span></label>
-            <input type="number" class="input" id="fAmount" step="0.01" min="0" placeholder="0.00" />
-          </div>
-
-          <div class="form-field" id="wrapPrice">
-            <label class="form-label" for="fPrice">单价 (元/L)</label>
-            <input type="number" class="input" id="fPrice" step="0.01" min="0" placeholder="如 7.65" />
+            <input type="number" class="input" id="fAmount" step="0.01" min="0" placeholder="输入实付金额" />
           </div>
 
           <div class="form-field" id="wrapLiters">
-            <label class="form-label" for="fLiters">加油量 (L) <span class="form-hint">三选二自动算</span></label>
-            <input type="number" class="input" id="fLiters" step="0.01" min="0" placeholder="自动计算" />
+            <label class="form-label" for="fLiters">加油量 (L)</label>
+            <input type="number" class="input" id="fLiters" step="0.01" min="0" placeholder="输入总升数" />
+          </div>
+
+          <div class="form-field" id="wrapPrice">
+            <label class="form-label" for="fPrice">单价 (元/L) <span class="form-hint">自动生成</span></label>
+            <input type="number" class="input" id="fPrice" step="0.01" min="0" placeholder="自动计算" />
           </div>
 
           <div class="form-field" id="wrapOdo">
@@ -2609,10 +2609,7 @@
 
         const latestOdo = getLatestOdometer();
         document.getElementById('lastOdoHint').textContent = latestOdo > 0 ? `上次 ${latestOdo}` : '';
-        if (mode === 'fuel') {
-          const lp = getLastFuelPrice();
-          if (lp) document.getElementById('fPrice').value = lp;
-        }
+
 
         setModalMode(mode);
         document.getElementById('recordModal').classList.add('open');
@@ -2664,7 +2661,7 @@
         document.getElementById('recordModal').classList.remove('open');
       }
 
-      /* ================= Fuel 2-of-3 Smart Link ================= */
+      /* ================= Fuel Smart Auto-Price ================= */
       function handleFuelCalc(changed) {
         if (ui.modalMode !== 'fuel') return;
         const amtEl = document.getElementById('fAmount');
@@ -2675,14 +2672,18 @@
         const p = parseFloat(prcEl.value);
         const l = parseFloat(litEl.value);
 
-        if (changed === 'amount' && a > 0 && p > 0) {
-          litEl.value = (a / p).toFixed(2);
+        if (changed === 'amount' || changed === 'liters') {
+          if (a > 0 && l > 0) {
+            prcEl.value = (a / l).toFixed(2);
+          } else {
+            prcEl.value = '';
+          }
         } else if (changed === 'price') {
-          if (a > 0 && p > 0) litEl.value = (a / p).toFixed(2);
-          else if (l > 0 && p > 0) amtEl.value = (l * p).toFixed(2);
-        } else if (changed === 'liters') {
-          if (p > 0 && l > 0) amtEl.value = (l * p).toFixed(2);
-          else if (a > 0 && l > 0) prcEl.value = (a / l).toFixed(2);
+          if (a > 0 && p > 0 && !(l > 0)) {
+            litEl.value = (a / p).toFixed(2);
+          } else if (l > 0 && p > 0 && !(a > 0)) {
+            amtEl.value = (l * p).toFixed(2);
+          }
         }
       }
 
@@ -2790,10 +2791,7 @@
         document.querySelectorAll('.mode-tab').forEach(t => {
           t.addEventListener('click', () => {
             setModalMode(t.dataset.mode);
-            if (t.dataset.mode === 'fuel' && !document.getElementById('fPrice').value) {
-              const lp = getLastFuelPrice();
-              if (lp) document.getElementById('fPrice').value = lp;
-            }
+
           });
         });
 
@@ -2859,8 +2857,10 @@
           if (mode === 'fuel') {
             const p = parseFloat(document.getElementById('fPrice').value);
             const l = parseFloat(document.getElementById('fLiters').value);
-            record.price = p > 0 ? Number(p.toFixed(2)) : null;
             record.liters = l > 0 ? Number(l.toFixed(2)) : (p > 0 ? Number((amtVal / p).toFixed(2)) : null);
+            record.price = (record.liters > 0 && amtVal > 0)
+              ? Number((amtVal / record.liters).toFixed(2))
+              : (p > 0 ? Number(p.toFixed(2)) : null);
             record.fuelGrade = document.getElementById('fFuelGrade').value;
             record.isFull = document.getElementById('fIsFull').checked;
           }
