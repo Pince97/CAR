@@ -1383,7 +1383,7 @@
       ];
 
       const CUSTOM_COLORS = ['#ec4899', '#14b8a6', '#84cc16', '#f97316', '#6366f1', '#0891b2'];
-      const STORAGE_KEY = 'car_ledger_fallback_v2';
+      const STORAGE_KEY = 'car_ledger_fallback_v3';
       const DB_NAME = 'CarLedgerOfflineDB';
       const DB_VERSION = 1;
 
@@ -1478,7 +1478,7 @@
           const db = await openIDB();
           await new Promise((resolve, reject) => {
             const tx = db.transaction('store', 'readwrite');
-            tx.objectStore('store').put(state, 'app_state_v2');
+            tx.objectStore('store').put(state, 'app_state_v3');
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
           });
@@ -1490,7 +1490,7 @@
           const db = await openIDB();
           const saved = await new Promise((resolve, reject) => {
             const tx = db.transaction('store', 'readonly');
-            const req = tx.objectStore('store').get('app_state_v2');
+            const req = tx.objectStore('store').get('app_state_v3');
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
           });
@@ -1543,7 +1543,11 @@
             { id: 'u17', type: 'fuel', category: 'fuel', date: '2026-07-30', amount: 244, price: 6.78, liters: 36, odometer: 98028, fuelGrade: '92#', isFull: true, note: '' },
             { id: 'u18', type: 'expense', category: 'mod', date: '2026-08-03', amount: 501, odometer: null, note: '中控屏升级' },
             { id: 'u19', type: 'expense', category: 'repair', date: '2026-08-10', amount: 530, odometer: null, note: '更换刹车片、盘、油' },
-            { id: 'u20', type: 'expense', category: 'mod', date: '2026-08-13', amount: 300, odometer: null, note: '至今杂项花费' }
+            { id: 'u20', type: 'expense', category: 'mod', date: '2026-08-13', amount: 300, odometer: null, note: '至今杂项花费' },
+            { id: 'u21', type: 'fuel', category: 'fuel', date: '2026-09-10', amount: 395, price: 7.18, liters: 55, odometer: 98815, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u22', type: 'fuel', category: 'fuel', date: '2026-09-24', amount: 284, price: 7.52, liters: 37.75, odometer: 99133, fuelGrade: '92#', isFull: true, note: '' },
+            { id: 'u23', type: 'expense', category: 'maintenance', date: '2026-10-23', amount: 262, odometer: null, note: '火花塞、保养、换轮' },
+            { id: 'u24', type: 'fuel', category: 'fuel', date: '2026-10-28', amount: 332, price: 7.90, liters: 42, odometer: 99638, fuelGrade: '92#', isFull: true, note: '' }
           ]
         };
       }
@@ -2982,18 +2986,29 @@
               const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
               if (lines.length < 2) throw new Error('Empty CSV');
               const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
-              const isUserFmt = headers.some(h => h.includes('总里程')) && headers.some(h => h.includes('加油量'));
+              const idxOf = (kw) => headers.findIndex(h => h.includes(kw));
+              const iDate = idxOf('日期');
+              const iType = idxOf('类型');
+              const iNote = idxOf('备注');
+              const iOdo = idxOf('总里程');
+              const iLiters = idxOf('加油量');
+              const iFull = idxOf('是否加满');
+              const iAmt = idxOf('总金额');
+              const isUserFmt = iDate >= 0 && iAmt >= 0;
               let added = 0;
               for (let i = 1; i < lines.length; i++) {
                 const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
                 if (cols.length < 4) continue;
                 if (isUserFmt) {
-                  const [date, rawType, note, odoStr, , litersStr, amtStr] = cols;
-                  const amt = parseFloat(amtStr) || 0;
-                  const liters = parseFloat(litersStr) || 0;
-                  const odo = parseFloat(odoStr) || null;
+                  const date = cols[iDate] || '';
+                  const rawType = iType >= 0 ? (cols[iType] || '') : '';
+                  const note = iNote >= 0 ? (cols[iNote] || '') : '';
+                  const odo = iOdo >= 0 ? (parseFloat(cols[iOdo]) || null) : null;
+                  const liters = iLiters >= 0 ? (parseFloat(cols[iLiters]) || 0) : 0;
+                  const amt = parseFloat(cols[iAmt]) || 0;
+                  const fullRaw = iFull >= 0 ? (cols[iFull] || '') : '是';
                   if (!date || (amt <= 0 && !odo)) continue;
-                  const isFuel = liters > 0;
+                  const isFuel = liters > 0 || rawType.includes('加油');
                   let cat = 'other';
                   if (isFuel) cat = 'fuel';
                   else if ((rawType || '').includes('改装')) cat = 'mod';
@@ -3016,7 +3031,7 @@
                     rec.liters = Number(liters.toFixed(2));
                     rec.price = Number((amt / liters).toFixed(2));
                     rec.fuelGrade = state.settings.defaultFuelGrade || '92#';
-                    rec.isFull = true;
+                    rec.isFull = !fullRaw.includes('否');
                   }
                   if (cat === 'insurance') {
                     rec.amortize = { start: date, end: addDays(date, 364) };
